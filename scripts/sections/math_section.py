@@ -51,21 +51,21 @@ propagation rule carOnLaneBounds(c, l) <->
 	x(c):lowerBound(x(l))..upperBound(x(l)),
 	y(c):lowerBound(y(l))..upperBound(y(l)).
 
-propagation rule matchLaneDirection(c, l) <->
-	Car(c),
-	Lane(l),
-	Car::on(c, l)
-==>
-	dirX(c): lowerBound(dirX(l)) .. upperBound(dirX(l)),
-	dirY(c): lowerBound(dirY(l)) .. upperBound(dirY(l)).
+//propagation rule matchLaneDirection(c, l) <->
+//	Car(c),
+//	Lane(l),
+//	Car::on(c, l)
+//==>
+//	dirX(c): lowerBound(dirX(l)) .. upperBound(dirX(l)),
+//	dirY(c): lowerBound(dirY(l)) .. upperBound(dirY(l)).
 
-propagation rule positionTrafficSign(tl, r) <->
-	TrafficSign(tl),
-	Road(r),
-	TrafficSign::on(tl, r)
-==>
-	x(tl): upperBound(x(r)) .. upperBound(x(r)) + 1.0,
-	y(tl): lowerBound(y(r)) .. upperBound(y(r)).
+//propagation rule positionTrafficSign(ts, l) <->
+//	TrafficSign(ts),
+//	Lane(l),
+//	TrafficSign::on(ts, l)
+//==>
+//	x(ts): upperBound(x(l)) .. upperBound(x(l)) + 1.0,
+//	y(ts): lowerBound(y(l)) .. upperBound(y(l)).
 
 // propagation rule positionCrosswalk(cw, l) <->
 //	Crosswalk(cw),
@@ -118,40 +118,50 @@ ERROR_RULES = """
 //	!right(l2, l1).
 
 error pred collisionDetected(c1, c2, l) <->
+    // 1.0 is the placeholder for the actual error
 	Car(c1),
 	Car(c2),
 	c1 != c2,
 	Lane(l),
 	Car::on(c1, l),
-	Car::on(c2, l).
+	Car::on(c2, l),
+    (x(c1) - x(c2)) * (x(c1) - x(c2)) < 1.0 && (y(c1) - y(c2)) * (y(c1) - y(c2)) < 1.0.
 
 error pred cannotObserveItself(c) <->
 	Car(c),
 	observes(c, c).
 
-error pred cannotObserveBehind(c, p) <->
-	Car(c),
-	Pose(p),
-	observes(c, p),
-	isBehind(c, p).
+error pred cannotObserveBehind(obs, target) <->
+	// Dot product is less or equal to 0
+	Car(obs),
+	Pose(target),
+	observes(obs, target),
+	((x(target)-x(obs)) * dirX(obs) + (y(target) - y(obs)) * dirY(obs)) <= 0.0.
 
-error pred cannotObserveTooFarLeft(c, p) <->
-	Car(c),
-	Pose(p),
-	observes(c, p),
-	isOutsideLeftWedge(c, p).
 
-error pred cannotObserveTooFarRight(c, p) <->
-	Car(c),
-	Pose(p),
-	observes(c, p),
-	isOutsideRightWedge(c, p).
+error pred cannotObserveTooFarLeft(obs, target) <->
+    // Cross Product >= Dot Product
+	Car(obs),
+	Pose(target),
+	observes(obs, target),
+    ((y(target) - y(obs)) * dirX(obs) - (x(target) - x(obs)) * dirY(obs)) >=
+	((x(target) - x(obs)) * dirX(obs) + (y(target) - y(obs)) * dirY(obs)).
 
-error pred cannotObserveTooFar(c, p) <->
-	Car(c),
-	Pose(p),
-	observes(c, p),
-	isTooFar(c, p).
+error pred cannotObserveTooFarRight(obs, target) <->
+	// Cross Product <= -(Dot Product)
+	Car(obs),
+	Pose(target),
+	observes(obs, target),
+	((y(target) - y(obs)) * dirX(obs) - (x(target) - x(obs)) * dirY(obs)) <=
+	-((x(target) - x(obs)) * dirX(obs) + (y(target) - y(obs)) * dirY(obs)).
+
+error pred cannotObserveTooFar(obs, target) <->
+	// Max distance of observance is 100 units
+	Car(obs),
+	Pose(target),
+	observes(obs, target),
+	((x(target) - x(obs)) * (x(target) - x(obs)) +
+	 (y(target) - y(obs)) * (y(target) - y(obs))) > 10000.0.
 
 error pred directionMagnitudeTooSmall(p) <->
 	Pose(p),
@@ -198,44 +208,12 @@ shadow pred hasSmallerIntervalY(c) <->
 	(upperBound(y(other)) - lowerBound(y(other))) > (upperBound(y(c)) - lowerBound(y(c))).
 """.strip()
 
-PREDICATES = """
-// Pred
-
-pred isBehind(obs, target) <->
-	// Dot product is less or equal to 0
-	Car(obs),
-	Pose(target),
-	((x(target)-x(obs)) * dirX(obs) + (y(target) - y(obs)) * dirY(obs)) <= 0.0.
-
-pred isTooFar(obs, target) <->
-	// Max distance of observance is 100 units
-	Car(obs),
-	Pose(target),
-	((x(target) - x(obs)) * (x(target) - x(obs)) +
-	 (y(target) - y(obs)) * (y(target) - y(obs))) > 10000.0.
-
-pred isOutsideRightWedge(obs, target) <->
-	// Cross Product <= -(Dot Product)
-	Car(obs),
-	Pose(target),
-	((y(target) - y(obs)) * dirX(obs) - (x(target) - x(obs)) * dirY(obs)) <=
-	-((x(target) - x(obs)) * dirX(obs) + (y(target) - y(obs)) * dirY(obs)).
-
-pred isOutsideLeftWedge(obs, target) <->
-	// Cross Product >= Dot Product
-	Car(obs),
-	Pose(target),
-	((y(target) - y(obs)) * dirX(obs) - (x(target) - x(obs)) * dirY(obs)) >=
-	((x(target) - x(obs)) * dirX(obs) + (y(target) - y(obs)) * dirY(obs)).
-""".strip()
-
 MATH_SECTION_PARTS = [
     DECISION_RULES,
     PROPAGATION_RULES,
     ERROR_RULES,
     CONCRETIZATION_RULES,
     SHADOW_PREDICATES,
-    PREDICATES,
 ]
 
 
