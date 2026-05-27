@@ -8,17 +8,27 @@ import csv
 import re
 from pathlib import Path
 
-DATA_DIR = Path(__file__).parent
-OUT_DIR = Path(__file__).parent
+from project_paths import CSV_DIR, OUTPUT_DIR
+
+from sections.math_section import build_math_section
+from sections.observation_section import build_observations_section
+from sections.schema_section import build_schema_section
+
+DATA_DIR = CSV_DIR
+OUT_DIR = OUTPUT_DIR
 OUT_DIR.mkdir(exist_ok=True)
 
 
-def read_csv(path: Path) -> list[dict]:
+def read_csv(
+    path: Path,
+) -> list[dict]:
     with open(path) as f:
         return list(csv.DictReader(f))
 
 
-def safe_id(raw: str) -> str:
+def safe_id(
+    raw: str,
+) -> str:
     """Turn an arbitrary string into a valid Refinery identifier."""
     s = re.sub(r"[^a-zA-Z0-9_]", "_", raw)
     if s and s[0].isdigit():
@@ -26,55 +36,31 @@ def safe_id(raw: str) -> str:
     return s
 
 
-def block(title: str, lines: list[str]) -> str:
+def block(
+    title: str,
+    lines: list[str],
+) -> str:
     sep = "/" * 60
     return f"\n{sep}\n// {title}\n{sep}\n" + "\n".join(lines) + "\n"
 
 
-def escape_string(value: str) -> str:
+def escape_string(
+    value: str,
+) -> str:
     """Escape a string for use in Refinery string literals."""
-    return value.replace("\\", "\\\\").replace("\"", "\\\"")
+    return value.replace("\\", "\\\\").replace('"', '\\"')
 
 
-def convert_model_a(junctions: list[dict], roads: list[dict], edges: list[dict]) -> str:
+def convert_model_a(
+    junctions: list[dict],
+    roads: list[dict],
+    edges: list[dict],
+) -> str:
     """Convert the requested Junction--Road--Junction model."""
     sections: list[str] = []
-    schema = [
-        "// Model A: Junctions and roads are both nodes",
-        "// Roads connect to junctions through startsAt/endsAt relations.",
-        "// Road geometry is stored as an encoded x,y point list on the Road.",
-        "",
-        "class Junction {",
-        "    real x",
-        "    real y",
-        "    int degree",
-        "    Road[] startsRoad opposite startsAt",
-        "    Road[] endsRoad opposite endsAt",
-        "}",
-        "",
-        "class Road {",
-        "    string originalWayId",
-        "    string name",
-        "    string highway",
-        "    int lanes",
-        "    int maxspeed",
-        "    real length",
-        "    real rx",
-        "    real ry",
-        "    int pointCount",
-        "    string geometry",
-        "    Junction[1] startsAt opposite startsRoad",
-        "    Junction[1] endsAt opposite endsRoad",
-        "}",
-        "",
-        "abstract class TrafficSign {",
-        "    Road[1] on",
-        "}",
-        "",
-        "class UTurnSign extends TrafficSign.",
-        "class PCrossingSign extends TrafficSign.",
-    ]
-    sections.append("\n".join(schema))
+
+    schema_lines = build_schema_section().splitlines()
+    sections.append(block("Schema section", schema_lines))
 
     junction_lines = []
     for j in junctions:
@@ -90,7 +76,9 @@ def convert_model_a(junctions: list[dict], roads: list[dict], edges: list[dict])
     for road in roads:
         rid = safe_id(road["node_id"])
         road_lines.append(f"Road({rid}).")
-        road_lines.append(f"    originalWayId({rid}): \"{escape_string(road['original_way_id'])}\".")
+        road_lines.append(
+            f"    originalWayId({rid}): \"{escape_string(road['original_way_id'])}\"."
+        )
         road_lines.append(f"    name({rid}): \"{escape_string(road['name'])}\".")
         road_lines.append(f"    highway({rid}): \"{escape_string(road['highway'])}\".")
         road_lines.append(f"    lanes({rid}): {road['lanes']}.")
@@ -99,7 +87,9 @@ def convert_model_a(junctions: list[dict], roads: list[dict], edges: list[dict])
         road_lines.append(f"    rx({rid}): {road['rx']}.")
         road_lines.append(f"    ry({rid}): {road['ry']}.")
         road_lines.append(f"    pointCount({rid}): {road['point_count']}.")
-        road_lines.append(f"    geometry({rid}): \"{escape_string(road['geometry'])}\".")
+        road_lines.append(
+            f"    geometry({rid}): \"{escape_string(road['geometry'])}\"."
+        )
         road_lines.append("")
     sections.append(block("Road instances", road_lines))
 
@@ -112,12 +102,13 @@ def convert_model_a(junctions: list[dict], roads: list[dict], edges: list[dict])
     relation_lines.append("default !startsAt(*,*).")
     relation_lines.append("default !endsAt(*,*).")
     relation_lines.append("")
-    relation_lines.append("error pred diffKindOfSign(x, y, r) <->")
-    relation_lines.append("    on(x, r),")
-    relation_lines.append("    on(y, r),")
-    relation_lines.append("    UTurnSign(x),")
-    relation_lines.append("    PCrossingSign(y).")
     sections.append(block("Road-junction relations", relation_lines))
+
+    observation_lines = build_observations_section().splitlines()
+    sections.append(block("Observation rules", observation_lines))
+
+    math_lines = build_math_section().splitlines()
+    sections.append(block("Math section", math_lines))
 
     return "\n".join(sections)
 
@@ -128,8 +119,14 @@ def main():
     a_junctions = read_csv(DATA_DIR / "model_a_junctions.csv")
     a_roads = read_csv(DATA_DIR / "model_a_roads.csv")
     a_edges = read_csv(DATA_DIR / "model_a_edges.csv")
-    a_text = convert_model_a(a_junctions, a_roads, a_edges)
-    out_a = OUT_DIR / "model_a_roads_as_nodes.refinery"
+    a_text = convert_model_a(
+        junctions=a_junctions,
+        roads=a_roads,
+        edges=a_edges,
+    )
+    output_dir = OUT_DIR
+    output_dir.mkdir(parents=True, exist_ok=True)
+    out_a = output_dir / "model_a_roads_as_nodes.refinery"
     out_a.write_text(a_text)
     print(f"  Wrote -> {out_a}")
 

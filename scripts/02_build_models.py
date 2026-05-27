@@ -13,7 +13,9 @@ import csv
 import math
 from pathlib import Path
 
-DATA_DIR = Path(__file__).parent
+from project_paths import CSV_DIR
+
+DATA_DIR = CSV_DIR
 
 
 def read_csv(path: Path) -> list[dict]:
@@ -46,12 +48,13 @@ def geometry_for(node_ids: list[str], node_lookup: dict[str, dict]) -> str:
 
 def geometry_length(node_ids: list[str], node_lookup: dict[str, dict]) -> float:
     return sum(
-        distance(node_lookup[a], node_lookup[b])
-        for a, b in zip(node_ids, node_ids[1:])
+        distance(node_lookup[a], node_lookup[b]) for a, b in zip(node_ids, node_ids[1:])
     )
 
 
-def coordinate_interval(node_ids: list[str], node_lookup: dict[str, dict], axis: str, width: float) -> str:
+def coordinate_interval(
+    node_ids: list[str], node_lookup: dict[str, dict], axis: str, width: float
+) -> str:
     values = [float(node_lookup[node_id][axis]) for node_id in node_ids]
     half_width = width / 2
     return f"{min(values) - half_width:.3f}..{max(values) + half_width:.3f}"
@@ -77,12 +80,15 @@ def split_roads_between_junctions(
     for road in roads:
         osm_nodes = parse_sequence(road["node_sequence"])
         split_indexes = [
-            index for index, node_id in enumerate(osm_nodes)
+            index
+            for index, node_id in enumerate(osm_nodes)
             if node_id in junction_node_ids
         ]
 
-        for segment_index, (start_i, end_i) in enumerate(zip(split_indexes, split_indexes[1:]), start=1):
-            segment_nodes = osm_nodes[start_i:end_i + 1]
+        for segment_index, (start_i, end_i) in enumerate(
+            zip(split_indexes, split_indexes[1:]), start=1
+        ):
+            segment_nodes = osm_nodes[start_i : end_i + 1]
             if len(segment_nodes) < 2:
                 continue
 
@@ -92,38 +98,46 @@ def split_roads_between_junctions(
             length = geometry_length(segment_nodes, node_lookup)
             width = float(road["width"])
 
-            road_rows.append({
-                "node_id": road_id,
-                "original_way_id": road["id"],
-                "name": road["name"],
-                "highway": road["highway"],
-                "lanes": road["lanes"],
-                "maxspeed": road["maxspeed"],
-                "width": f"{width:.3f}",
-                "start_junction": start_junction,
-                "end_junction": end_junction,
-                "length": f"{length:.3f}",
-                "rx": coordinate_interval(segment_nodes, node_lookup, "x", width),
-                "ry": coordinate_interval(segment_nodes, node_lookup, "y", width),
-                "point_count": len(segment_nodes),
-                "geometry": geometry_for(segment_nodes, node_lookup),
-            })
-            edge_rows.append({"source": road_id, "target": start_junction, "kind": "startsAt"})
-            edge_rows.append({"source": road_id, "target": end_junction, "kind": "endsAt"})
+            road_rows.append(
+                {
+                    "node_id": road_id,
+                    "original_way_id": road["id"],
+                    "name": road["name"],
+                    "highway": road["highway"],
+                    "lanes": road["lanes"],
+                    "maxspeed": road["maxspeed"],
+                    "width": f"{width:.3f}",
+                    "start_junction": start_junction,
+                    "end_junction": end_junction,
+                    "length": f"{length:.3f}",
+                    "rx": coordinate_interval(segment_nodes, node_lookup, "x", width),
+                    "ry": coordinate_interval(segment_nodes, node_lookup, "y", width),
+                    "point_count": len(segment_nodes),
+                    "geometry": geometry_for(segment_nodes, node_lookup),
+                }
+            )
+            edge_rows.append(
+                {"source": road_id, "target": start_junction, "kind": "startsAt"}
+            )
+            edge_rows.append(
+                {"source": road_id, "target": end_junction, "kind": "endsAt"}
+            )
             incident_counts[start_junction] += 1
             incident_counts[end_junction] += 1
 
     junction_rows = []
     for j in junctions:
-        junction_rows.append({
-            "node_id": j["junction_id"],
-            "osm_node_id": j["osm_node_id"],
-            "lat": j["lat"],
-            "lon": j["lon"],
-            "x": j["x"],
-            "y": j["y"],
-            "degree": incident_counts[j["junction_id"]],
-        })
+        junction_rows.append(
+            {
+                "node_id": j["junction_id"],
+                "osm_node_id": j["osm_node_id"],
+                "lat": j["lat"],
+                "lon": j["lon"],
+                "x": j["x"],
+                "y": j["y"],
+                "degree": incident_counts[j["junction_id"]],
+            }
+        )
 
     return junction_rows, road_rows, edge_rows
 
@@ -168,10 +182,9 @@ def build_model_a(roads: list[dict], junctions: list[dict], nodes: list[dict]):
         node_lookup,
     )
     validate_model_a(junction_rows, road_rows, edge_rows)
-    node_rows = (
-        [{"node_id": j["node_id"], "kind": "Junction"} for j in junction_rows]
-        + [{"node_id": r["node_id"], "kind": "Road"} for r in road_rows]
-    )
+    node_rows = [
+        {"node_id": j["node_id"], "kind": "Junction"} for j in junction_rows
+    ] + [{"node_id": r["node_id"], "kind": "Road"} for r in road_rows]
 
     write_csv(
         node_rows,
