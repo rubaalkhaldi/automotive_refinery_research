@@ -24,14 +24,18 @@ OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 
 
 def bbox_from_center(
-    lat: float, lon: float, radius_m: float
+    lat: float,
+    lon: float,
+    radius_m: float,
 ) -> tuple[float, float, float, float]:
     delta_lat = radius_m / 111_320.0
     delta_lon = radius_m / (111_320.0 * math.cos(math.radians(lat)))
     return lat - delta_lat, lon - delta_lon, lat + delta_lat, lon + delta_lon
 
 
-def build_query(bbox: tuple[float, float, float, float]) -> str:
+def build_query(
+    bbox: tuple[float, float, float, float],
+) -> str:
     south, west, north, east = bbox
     return f"""
 [out:json][timeout:25];
@@ -43,14 +47,18 @@ out body;
 """
 
 
-def fetch_overpass(query: str) -> dict:
+def fetch_overpass(
+    query: str,
+) -> dict:
     encoded = urllib.parse.urlencode({"data": query}).encode("utf-8")
     request = urllib.request.Request(OVERPASS_URL, data=encoded)
     with urllib.request.urlopen(request, timeout=60) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
-def normalize(overpass_json: dict) -> dict:
+def normalize(
+    overpass_json: dict,
+) -> dict:
     nodes = {}
     ways = []
 
@@ -92,21 +100,29 @@ def normalize(overpass_json: dict) -> dict:
     }
 
 
-def parse_int(value: object, default: int) -> int:
+def parse_int(
+    value: object,
+    default: int,
+) -> int:
     try:
         return int(str(value).split(";")[0])
     except (TypeError, ValueError):
         return default
 
 
-def parse_maxspeed(value: object, default: int) -> int:
+def parse_maxspeed(
+    value: object,
+    default: int,
+) -> int:
     if value is None:
         return default
     digits = "".join(ch for ch in str(value).split(";")[0] if ch.isdigit())
     return int(digits) if digits else default
 
 
-def parse_float(value: object) -> Optional[float]:
+def parse_float(
+    value: object,
+) -> Optional[float]:
     if value is None:
         return None
     cleaned = str(value).split(";")[0].replace(",", ".")
