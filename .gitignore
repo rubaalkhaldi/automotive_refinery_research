@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+
+# Refinery output
+output/
+
+# Raw OSM data
+raw_osm/
+
+# CSV data
+csv/
