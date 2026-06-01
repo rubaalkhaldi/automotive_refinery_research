@@ -3,9 +3,15 @@
 CLASS_DEFINITIONS = """
 // Class Declaration
 
-abstract class Pose extends Coordinates {
+abstract class RelevantCoordinates extends Coordinates.
+
+abstract class RelevantPose extends RelevantCoordinates {
     real dirX
     real dirY
+}
+
+abstract class RelevantObservance extends RelevantPose {
+    Coordinates[] observes
 }
 
 class Lane extends Coordinates {
@@ -14,10 +20,15 @@ class Lane extends Coordinates {
     Lane[0..1] left
 }
 
-class Car extends Pose {
+class Car extends Coordinates {
     Lane[1] on
-    Coordinates[] observes
 }
+
+class EGO extends RelevantObservance {
+    Lane[1] on
+}
+
+atom ego.
 """.strip()
 
 

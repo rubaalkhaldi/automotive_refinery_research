@@ -191,18 +191,23 @@ def main():
     test_dir = Path(__file__).resolve().parent / "test_cases"
     cases = [
         (
-            "model_a_test_case_clear.refinery",
-            "clear.txt",
+            "model_a_test_case_RT1.refinery",
+            "RT1-clear.txt",
             "Test case: clear observation",
         ),
         (
-            "model_a_test_case_collision.refinery",
-            "collision.txt",
+            "model_a_test_case_RT2.refinery",
+            "RT2-collision_2_cars.txt",
             "Test case: collision on one lane",
         ),
         (
-            "model_a_test_case_sign_conflict.refinery",
-            "sign_conflict.txt",
+            "model_a_test_case_RT3.refinery",
+            "RT3-collision_car_and_ego.txt",
+            "Test case: collision between car and ego",
+        ),
+        (
+            "model_a_test_case_RT4.refinery",
+            "RT4-sign_conflict.txt",
             "Test case: conflicting sign classes",
         ),
         (
