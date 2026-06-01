@@ -3,15 +3,14 @@
 default !Car::on(*,*).
 default !observes(*,*).
 !exists(Lane::new).
+!exists(EGO::new).
 
 Lane(lane_w1_s1).
-    x(lane_w1_s1): -533.295..53.454.
-    y(lane_w1_s1): -26.921..51.411.
+    x(lane_w1_s1): 0.0..2.0.
+    y(lane_w1_s1): -2.0..0.0.
 
-Car(ego).
-    x(ego): 1.000.
-    y(ego): -1.000.
+EGO(ego).
     dirX(ego): 0.0.
     dirY(ego): 1.0.
 
-Car::on(ego, lane_w1_s1).
+EGO::on(ego, lane_w1_s1).

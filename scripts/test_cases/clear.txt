@@ -3,42 +3,23 @@
 default !Car::on(*,*).
 default !observes(*,*).
 !exists(Lane::new).
+!exists(EGO::new).
 
 Lane(lane_w1_s1).
-    x(lane_w1_s1): -533.295..53.454.
-    y(lane_w1_s1): -26.921..51.411.
+    x(lane_w1_s1): 0.0..2.0.
+    y(lane_w1_s1): -2.0..0.0.
 
-Lane(lane_w1_s2).
-    x(lane_w1_s2): 37.089..235.172.
-    y(lane_w1_s2): -20.614..156.424.
-
-Lane(lane_w2_s1).
-    x(lane_w2_s1): -161.777..411.475.
-    y(lane_w2_s1): -198.434..167.264.
-
-Lane(lane_w3_s1).
-    x(lane_w3_s1): -150.937..47.147.
-    y(lane_w3_s1): -187.594..-10.556.
-
-Lane(lane_w3_s2).
-    x(lane_w3_s2): -533.295..53.454.
-    y(lane_w3_s2): -26.921..51.411.
-
-Car(ego).
-    x(ego): 1.000.
-    y(ego): -1.000.
+EGO(ego).
     dirX(ego): 0.0.
     dirY(ego): 1.0.
 
 Car(lead).
     x(lead): 1.000.
     y(lead): 0.000.
-    dirX(lead): 0.0.
-    dirY(lead): 1.0.
 
-Car::on(ego, lane_w1_s1).
+EGO::on(ego, lane_w1_s1).
 Car::on(lead, lane_w1_s1).
-observes(ego, lead).
+RelevantObservance::observes(ego, lead).
 
 UTurnSign(uturn_clear).
     x(uturn_clear): -1.0.

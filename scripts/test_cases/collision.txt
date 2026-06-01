@@ -3,6 +3,7 @@
 default !Car::on(*,*).
 default !observes(*,*).
 !exists(Lane::new).
+!exists(EGO::new).
 
 Car(collision_a).
     x(collision_a): 22.000.
@@ -23,3 +24,11 @@ UTurnSign(uturn_collision).
     x(uturn_collision): -118.000.
     y(uturn_collision): -152.000.
 TrafficSign::on(uturn_collision, w2_s1).
+
+EGO(ego).
+    dirX(ego): 0.0.
+    dirY(ego): 1.0.
+
+Lane(lane_w1_s1).
+    x(lane_w1_s1): 0.0..25.0.
+    y(lane_w1_s1): -10.0..10.0.
