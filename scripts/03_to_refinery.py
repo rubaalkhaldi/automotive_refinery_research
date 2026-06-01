@@ -205,6 +205,11 @@ def main():
             "sign_conflict.txt",
             "Test case: conflicting sign classes",
         ),
+        (
+            "model_a_test_case_2_signs_1_car.refinery",
+            "2_signs_1_car.txt",
+            "Test case: two signs observed by one car",
+        )
     ]
 
     for file_name, snippet_name, title in cases:
