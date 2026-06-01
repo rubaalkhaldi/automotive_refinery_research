@@ -4,7 +4,7 @@ DECISION_RULES = """
 // Decision Rules
 
 decision rule cutHalfX1(p) <->
-	Car(p),
+	RelevantCoordinates(p),
 	upperBound(x(p))-lowerBound(x(p))>=1.0,
 	!hasSmallerIntervalX(p)
 ==>
@@ -13,7 +13,7 @@ decision rule cutHalfX1(p) <->
 			 lowerBound(x(p)))/2.0.
 
 decision rule cutHalfY1(p) <->
-	Car(p),
+	RelevantCoordinates(p),
 	upperBound(y(p))-lowerBound(y(p))>=1.0,
 	!hasSmallerIntervalY(p)
 ==>
@@ -22,7 +22,7 @@ decision rule cutHalfY1(p) <->
 			 lowerBound(y(p)))/2.0.
 
 decision rule cutHalfX2(p) <->
-	Car(p),
+	RelevantCoordinates(p),
 	upperBound(x(p))-lowerBound(x(p))>=1.0,
 	!hasSmallerIntervalX(p)
 ==>
@@ -31,7 +31,7 @@ decision rule cutHalfX2(p) <->
 		 upperBound(x(p)).
 
 decision rule cutHalfY2(p) <->
-	Car(p),
+	RelevantCoordinates(p),
 	upperBound(y(p))-lowerBound(y(p))>=1.0,
 	!hasSmallerIntervalY(p)
 ==>
@@ -43,13 +43,13 @@ decision rule cutHalfY2(p) <->
 PROPAGATION_RULES = """
 // Propagation Rules
 
-propagation rule carOnLaneBounds(c, l) <->
-	Car(c),
+propagation rule carOnLaneBounds(l) <->
+	EGO(ego),
 	Lane(l),
-	Car::on(c, l)
+	EGO::on(ego, l)
 ==>
-	x(c):lowerBound(x(l))..upperBound(x(l)),
-	y(c):lowerBound(y(l))..upperBound(y(l)).
+	x(ego):lowerBound(x(l))..upperBound(x(l)),
+	y(ego):lowerBound(y(l))..upperBound(y(l)).
 
 //propagation rule matchLaneDirection(c, l) <->
 //	Car(c),
@@ -75,33 +75,33 @@ propagation rule carOnLaneBounds(c, l) <->
 //	x(cw): upperBound(x(l)) - 2.0 .. upperBound(x(l)),
 //	y(cw): lowerBound(y(l)) .. upperBound(y(l)).
 
-propagation rule carIsTooFarLeft(c, l) <->
-	Car(c),
+propagation rule carIsTooFarLeft(l) <->
+    EGO(ego),
 	Lane(l),
-	upperBound(y(c)) < lowerBound(y(l))
+	upperBound(y(ego)) < lowerBound(y(l))
 ==>
-	!Car::on(c, l).
+	!EGO::on(ego, l).
 
-propagation rule carIsTooFarForward(c, l) <->
-	Car(c),
+propagation rule carIsTooFarForward(l) <->
+	EGO(ego),
 	Lane(l),
-	lowerBound(x(c)) > upperBound(x(l))
+	lowerBound(x(ego)) > upperBound(x(l))
 ==>
-	!Car::on(c, l).
+	!EGO::on(ego, l).
 
-propagation rule carIsTooFarBehind(c, l) <->
-	Car(c),
+propagation rule carIsTooFarBehind(l) <->
+	EGO(ego),
 	Lane(l),
-	upperBound(x(c)) < lowerBound(x(l))
+	upperBound(x(ego)) < lowerBound(x(l))
 ==>
-	!Car::on(c, l).
+	!EGO::on(ego, l).
 
-propagation rule carIsTooFarRight(c, l) <->
-	Car(c),
+propagation rule carIsTooFarRight(l) <->
+	EGO(ego),
 	Lane(l),
-	lowerBound(y(c)) > upperBound(y(l))
+	lowerBound(y(ego)) > upperBound(y(l))
 ==>
-	!Car::on(c, l).
+	!EGO::on(ego, l).
 """.strip()
 
 ERROR_RULES = """
@@ -117,58 +117,57 @@ ERROR_RULES = """
 //	!right(l1, l2),
 //	!right(l2, l1).
 
-error pred collisionDetected(c1, c2, l) <->
+error pred collisionDetected(c, l) <->
     // 1.0 is the placeholder for the actual error
-	Car(c1),
-	Car(c2),
-	c1 != c2,
-	Lane(l),
-	Car::on(c1, l),
-	Car::on(c2, l),
-    (x(c1) - x(c2)) * (x(c1) - x(c2)) < 1.0 && (y(c1) - y(c2)) * (y(c1) - y(c2)) < 1.0.
-
-error pred cannotObserveItself(c) <->
+	EGO(ego),
 	Car(c),
-	observes(c, c).
+	Lane(l),
+	EGO::on(ego, l),
+	Car::on(c, l),
+    (x(ego) - x(c)) * (x(ego) - x(c)) < 1.0 && (y(ego) - y(c)) * (y(ego) - y(c)) < 1.0.
 
-error pred cannotObserveBehind(obs, target) <->
+error pred cannotObserveItself() <->
+	EGO(ego),
+	observes(ego, ego).
+
+error pred cannotObserveBehind(target) <->
 	// Dot product is less or equal to 0
-	Car(obs),
+	EGO(ego),
 	Coordinates(target),
-	observes(obs, target),
-	((x(target)-x(obs)) * dirX(obs) + (y(target) - y(obs)) * dirY(obs)) <= 0.0.
+	observes(ego, target),
+	((x(target) - x(ego)) * dirX(ego) + (y(target) - y(ego)) * dirY(ego)) <= 0.0.
 
 
-error pred cannotObserveTooFarLeft(obs, target) <->
+error pred cannotObserveTooFarLeft(target) <->
     // Cross Product >= Dot Product
-	Car(obs),
+	EGO(ego),
 	Coordinates(target),
-	observes(obs, target),
-    ((y(target) - y(obs)) * dirX(obs) - (x(target) - x(obs)) * dirY(obs)) >=
-	((x(target) - x(obs)) * dirX(obs) + (y(target) - y(obs)) * dirY(obs)).
+	observes(ego, target),
+    ((y(target) - y(ego)) * dirX(ego) - (x(target) - x(ego)) * dirY(ego)) >=
+	((x(target) - x(ego)) * dirX(ego) + (y(target) - y(ego)) * dirY(ego)).
 
-error pred cannotObserveTooFarRight(obs, target) <->
+error pred cannotObserveTooFarRight(target) <->
 	// Cross Product <= -(Dot Product)
-	Car(obs),
+	EGO(ego),
 	Coordinates(target),
-	observes(obs, target),
-	((y(target) - y(obs)) * dirX(obs) - (x(target) - x(obs)) * dirY(obs)) <=
-	-((x(target) - x(obs)) * dirX(obs) + (y(target) - y(obs)) * dirY(obs)).
+	observes(ego, target),
+	((y(target) - y(ego)) * dirX(ego) - (x(target) - x(ego)) * dirY(ego)) <=
+	-((x(target) - x(ego)) * dirX(ego) + (y(target) - y(ego)) * dirY(ego)).
 
-error pred cannotObserveTooFar(obs, target) <->
+error pred cannotObserveTooFar(target) <->
 	// Max distance of observance is 100 units
-	Car(obs),
+	EGO(ego),
 	Coordinates(target),
-	observes(obs, target),
-	((x(target) - x(obs)) * (x(target) - x(obs)) +
-	 (y(target) - y(obs)) * (y(target) - y(obs))) > 10000.0.
+	observes(ego, target),
+	((x(target) - x(ego)) * (x(target) - x(ego)) +
+	 (y(target) - y(ego)) * (y(target) - y(ego))) > 10000.0.
 
 error pred directionMagnitudeTooSmall(p) <->
-	Pose(p),
+	RelevantPose(p),
 	dirX(p) * dirX(p) + dirY(p) * dirY(p) < 0.999.
 
 error pred directionMagnitudeTooLarge(p) <->
-	Pose(p),
+	RelevantPose(p),
 	dirX(p) * dirX(p) + dirY(p) * dirY(p) > 1.001.
 
 error pred diffKindOfSign(x, y, r) <->
@@ -181,31 +180,31 @@ error pred diffKindOfSign(x, y, r) <->
 CONCRETIZATION_RULES = """
 // Concretization Rules
 
-concretization rule setExactX(p) <->
-	Car(p)
+concretization rule setExactX(rc) <->
+	RelevantCoordinates(rc)
 ==>
-	x(p):(lowerBound(x(p)) + upperBound(x(p))) / 2.0.
+	x(rc):(lowerBound(x(rc)) + upperBound(x(rc))) / 2.0.
 
-concretization rule setExactY(p) <->
-	Car(p)
+concretization rule setExactY(rc) <->
+	RelevantCoordinates(rc)
 ==>
-	y(p):(lowerBound(y(p)) + upperBound(y(p))) / 2.0.
+	y(rc):(lowerBound(y(rc)) + upperBound(y(rc))) / 2.0.
 """.strip()
 
 SHADOW_PREDICATES = """
 // Shadow Pred
 
-shadow pred hasSmallerIntervalX(c) <->
-	Car(c),
-	Car(other),
-	c != other,
-	(upperBound(x(other)) - lowerBound(x(other))) > (upperBound(x(c)) - lowerBound(x(c))).
+shadow pred hasSmallerIntervalX(rc) <->
+	RelevantCoordinates(rc),
+	RelevantCoordinates(c),
+    rc != c,
+	(upperBound(x(c)) - lowerBound(x(c))) > (upperBound(x(rc)) - lowerBound(x(rc))).
 
-shadow pred hasSmallerIntervalY(c) <->
-	Car(c),
-	Car(other),
-	c != other,
-	(upperBound(y(other)) - lowerBound(y(other))) > (upperBound(y(c)) - lowerBound(y(c))).
+shadow pred hasSmallerIntervalY(rc) <->
+	RelevantCoordinates(rc),
+	RelevantCoordinates(c),
+    rc != c,
+	(upperBound(y(c)) - lowerBound(y(c))) > (upperBound(y(rc)) - lowerBound(y(rc))).
 """.strip()
 
 MATH_SECTION_PARTS = [
