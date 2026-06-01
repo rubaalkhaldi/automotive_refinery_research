@@ -215,6 +215,11 @@ def main():
             "S2-observation_OSM_mismatch.txt",
             "Test case: observation mismatch with OSM data",
         ),
+        (
+            "model_a_test_case_S3.refinery",
+            "S3-car_observes_ts.txt",
+            "Test case: car observes traffic sign",
+        ),
     ]
 
     for file_name, snippet_name, title in cases:
