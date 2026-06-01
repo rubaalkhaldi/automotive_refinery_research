@@ -1,0 +1,32 @@
+// This test case defines 2 observed signs from which we can identify the position of the car
+
+default !Car::on(*,*).
+default !observes(*,*).
+!exists(Lane::new).
+
+Lane(lane_w1_s1).
+    x(lane_w1_s1): -533.295..53.454.
+    y(lane_w1_s1): -26.921..51.411.
+
+Car(ego).
+    x(ego): 1.000. // Later change these to undefined to test
+    y(ego): -1.000.
+    dirX(ego): 0.0.
+    dirY(ego): 1.0.
+
+Car::on(ego, lane_w1_s1).
+
+UTurnSign(uturn_clear).
+    x(uturn_clear): 0.0.
+    y(uturn_clear): 2.0.
+
+TrafficSign::on(uturn_clear, w1_s1).
+
+PCrossingSign(cross_clear).
+    x(cross_clear): 2.0.
+    y(cross_clear): 2.0.
+
+TrafficSign::on(cross_clear, w1_s2). // Later change these to lanes
+
+observes(ego, uturn_clear).
+observes(ego, cross_clear).

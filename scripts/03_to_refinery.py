@@ -5,6 +5,7 @@ Convert the generated graph model CSVs into a Refinery (.refinery) file.
 """
 
 import csv
+import math
 import re
 from pathlib import Path
 
@@ -51,10 +52,63 @@ def escape_string(
     return value.replace("\\", "\\\\").replace('"', '\\"')
 
 
+def parse_geometry_points(
+    value: str,
+) -> list[tuple[float, float]]:
+    points: list[tuple[float, float]] = []
+    for pair in value.split(";"):
+        x_text, y_text = pair.split(",", 1)
+        points.append((float(x_text), float(y_text)))
+    return points
+
+
+def format_interval(
+    center: float,
+    half_width: float,
+) -> str:
+    return f"{center - half_width:.3f}..{center + half_width:.3f}"
+
+
+def road_geometry_summary(
+    road: dict,
+) -> dict[str, float]:
+    points = parse_geometry_points(road["geometry"])
+    xs = [point[0] for point in points]
+    ys = [point[1] for point in points]
+    start_x, start_y = points[0]
+    end_x, end_y = points[-1]
+    dx = end_x - start_x
+    dy = end_y - start_y
+    length = math.hypot(dx, dy)
+    if length == 0.0:
+        dir_x, dir_y = 1.0, 0.0
+    else:
+        dir_x, dir_y = dx / length, dy / length
+    return {
+        "min_x": min(xs),
+        "max_x": max(xs),
+        "min_y": min(ys),
+        "max_y": max(ys),
+        "mid_x": sum(xs) / len(xs),
+        "mid_y": sum(ys) / len(ys),
+        "dir_x": dir_x,
+        "dir_y": dir_y,
+    }
+
+
+def read_test_case_snippet(path: Path) -> list[str]:
+    """Read a plain text snippet file and return its lines."""
+    if not path.exists():
+        raise FileNotFoundError(path)
+    text = path.read_text(encoding="utf-8")
+    return [line.rstrip() for line in text.splitlines()]
+
+
 def convert_model_a(
     junctions: list[dict],
     roads: list[dict],
     edges: list[dict],
+    extra_sections: list[tuple[str, list[str]]] | None = None,
 ) -> str:
     """Convert the requested Junction--Road--Junction model."""
     sections: list[str] = []
@@ -104,6 +158,10 @@ def convert_model_a(
     relation_lines.append("")
     sections.append(block("Road-junction relations", relation_lines))
 
+    if extra_sections:
+        for title, lines in extra_sections:
+            sections.append(block(title, lines))
+
     observation_lines = build_observations_section().splitlines()
     sections.append(block("Observation rules", observation_lines))
 
@@ -129,6 +187,65 @@ def main():
     out_a = output_dir / "model_a_roads_as_nodes.refinery"
     out_a.write_text(a_text)
     print(f"  Wrote -> {out_a}")
+
+    test_dir = Path(__file__).resolve().parent / "test_cases"
+    cases = [
+        (
+            "model_a_test_case_clear.refinery",
+            "clear.txt",
+            "Test case: clear observation",
+        ),
+        (
+            "model_a_test_case_collision.refinery",
+            "collision.txt",
+            "Test case: collision on one lane",
+        ),
+        (
+            "model_a_test_case_sign_conflict.refinery",
+            "sign_conflict.txt",
+            "Test case: conflicting sign classes",
+        ),
+        (
+            "model_a_test_case_S1.refinery",
+            "S1-2_signs_1_car.txt",
+            "Test case: two signs observed by one car",
+        ),
+        (
+            "model_a_test_case_S2.refinery",
+            "S2-observation_OSM_mismatch.txt",
+            "Test case: observation mismatch with OSM data",
+        ),
+        (
+            "model_a_test_case_S3.refinery",
+            "S3-car_observes_ts.txt",
+            "Test case: car observes traffic sign",
+        ),
+        (
+            "model_a_test_case_S4.refinery",
+            "S4-just_car.txt",
+            "Test case: just a car, no signs observed",
+        ),
+    ]
+
+    for file_name, snippet_name, title in cases:
+        snippet_path = test_dir / snippet_name
+        try:
+            snippet_lines = read_test_case_snippet(path=snippet_path)
+        except FileNotFoundError:
+            print(f"  Skipping {file_name}: missing snippet {snippet_path}")
+            continue
+
+        extra_sections = [(title, snippet_lines)]
+
+        case_text = convert_model_a(
+            junctions=a_junctions,
+            roads=a_roads,
+            edges=a_edges,
+            extra_sections=extra_sections,
+        )
+        case_path = output_dir / file_name
+        case_path.write_text(case_text)
+        print(f"  Wrote -> {case_path}")
 
 
 if __name__ == "__main__":

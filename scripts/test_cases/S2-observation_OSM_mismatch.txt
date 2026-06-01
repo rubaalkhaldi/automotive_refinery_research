@@ -1,0 +1,31 @@
+// This test case defines 2 signs: 1 observed and the other the actual. They do not match -> error
+
+default !Car::on(*,*).
+default !observes(*,*).
+!exists(Lane::new).
+
+Lane(lane_w1_s1).
+    x(lane_w1_s1): -533.295..53.454.
+    y(lane_w1_s1): -26.921..51.411.
+
+Car(ego).
+    x(ego): 1.000.
+    y(ego): -1.000.
+    dirX(ego): 0.0.
+    dirY(ego): 1.0.
+
+Car::on(ego, lane_w1_s1).
+
+UTurnSign(uturn_obs).
+    x(uturn_obs): 0.0.
+    y(uturn_obs): 2.0.
+
+TrafficSign::on(uturn_obs, w1_s1).
+
+PCrossingSign(cross_osm).
+    x(cross_osm): 0.0.
+    y(cross_osm): 2.0.
+
+TrafficSign::on(cross_osm, w1_s1). // Later change these to lanes
+
+observes(ego, uturn_obs).

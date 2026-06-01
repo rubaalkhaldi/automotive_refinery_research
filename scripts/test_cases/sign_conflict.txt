@@ -1,0 +1,23 @@
+// In this test case, we have a conflict between 2 signs on the same road
+
+default !Car::on(*,*).
+default !observes(*,*).
+!exists(Lane::new).
+
+Car(observer).
+    x(observer): 1.000.
+    y(observer): 1.000.
+    dirX(observer): -0.760.
+    dirY(observer): -0.650.
+
+Car::on(observer, lane_w3_s2).
+
+UTurnSign(uturn_conflict).
+    x(uturn_conflict): -95.000.
+    y(uturn_conflict): -80.000.
+TrafficSign::on(uturn_conflict, w2_s1).
+
+PCrossingSign(cross_conflict).
+    x(cross_conflict): -90.000.
+    y(cross_conflict): -78.000.
+TrafficSign::on(cross_conflict, w2_s1).
