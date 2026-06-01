@@ -220,6 +220,11 @@ def main():
             "S3-car_observes_ts.txt",
             "Test case: car observes traffic sign",
         ),
+        (
+            "model_a_test_case_S4.refinery",
+            "S4-just_car.txt",
+            "Test case: just a car, no signs observed",
+        ),
     ]
 
     for file_name, snippet_name, title in cases:
