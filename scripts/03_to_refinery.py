@@ -206,10 +206,15 @@ def main():
             "Test case: conflicting sign classes",
         ),
         (
-            "model_a_test_case_2_signs_1_car.refinery",
-            "2_signs_1_car.txt",
+            "model_a_test_case_S1.refinery",
+            "S1-2_signs_1_car.txt",
             "Test case: two signs observed by one car",
-        )
+        ),
+        (
+            "model_a_test_case_S2.refinery",
+            "S2-observation_OSM_mismatch.txt",
+            "Test case: observation mismatch with OSM data",
+        ),
     ]
 
     for file_name, snippet_name, title in cases:
