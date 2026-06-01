@@ -134,7 +134,7 @@ error pred cannotObserveItself(c) <->
 error pred cannotObserveBehind(obs, target) <->
 	// Dot product is less or equal to 0
 	Car(obs),
-	Pose(target),
+	Coordinates(target),
 	observes(obs, target),
 	((x(target)-x(obs)) * dirX(obs) + (y(target) - y(obs)) * dirY(obs)) <= 0.0.
 
@@ -142,7 +142,7 @@ error pred cannotObserveBehind(obs, target) <->
 error pred cannotObserveTooFarLeft(obs, target) <->
     // Cross Product >= Dot Product
 	Car(obs),
-	Pose(target),
+	Coordinates(target),
 	observes(obs, target),
     ((y(target) - y(obs)) * dirX(obs) - (x(target) - x(obs)) * dirY(obs)) >=
 	((x(target) - x(obs)) * dirX(obs) + (y(target) - y(obs)) * dirY(obs)).
@@ -150,7 +150,7 @@ error pred cannotObserveTooFarLeft(obs, target) <->
 error pred cannotObserveTooFarRight(obs, target) <->
 	// Cross Product <= -(Dot Product)
 	Car(obs),
-	Pose(target),
+	Coordinates(target),
 	observes(obs, target),
 	((y(target) - y(obs)) * dirX(obs) - (x(target) - x(obs)) * dirY(obs)) <=
 	-((x(target) - x(obs)) * dirX(obs) + (y(target) - y(obs)) * dirY(obs)).
@@ -158,7 +158,7 @@ error pred cannotObserveTooFarRight(obs, target) <->
 error pred cannotObserveTooFar(obs, target) <->
 	// Max distance of observance is 100 units
 	Car(obs),
-	Pose(target),
+	Coordinates(target),
 	observes(obs, target),
 	((x(target) - x(obs)) * (x(target) - x(obs)) +
 	 (y(target) - y(obs)) * (y(target) - y(obs))) > 10000.0.

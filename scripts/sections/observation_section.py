@@ -16,7 +16,7 @@ class Lane extends Coordinates {
 
 class Car extends Pose {
     Lane[1] on
-    Pose[] observes
+    Coordinates[] observes
 }
 """.strip()
 
