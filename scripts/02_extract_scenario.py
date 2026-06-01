@@ -17,7 +17,9 @@ import math
 from collections import defaultdict
 from pathlib import Path
 
-DATA_DIR = Path(__file__).parent
+from project_paths import CSV_DIR
+
+DATA_DIR = CSV_DIR
 
 
 def read_csv(path: Path) -> list[dict]:
@@ -33,7 +35,9 @@ def write_csv(rows: list[dict], fieldnames: list[str], path: Path):
     print(f"  Wrote {len(rows)} rows -> {path}")
 
 
-def bbox_from_center(lat: float, lon: float, radius_m: float) -> tuple[float, float, float, float]:
+def bbox_from_center(
+    lat: float, lon: float, radius_m: float
+) -> tuple[float, float, float, float]:
     delta_lat = radius_m / 111_320.0
     delta_lon = radius_m / (111_320.0 * math.cos(math.radians(lat)))
     return lat - delta_lat, lon - delta_lon, lat + delta_lat, lon + delta_lon
@@ -57,7 +61,9 @@ def node_in_bbox(node: dict, bbox: tuple[float, float, float, float]) -> bool:
     return south <= lat <= north and west <= lon <= east
 
 
-def road_intersects_bbox(road: dict, node_lookup: dict[str, dict], bbox: tuple[float, float, float, float]) -> bool:
+def road_intersects_bbox(
+    road: dict, node_lookup: dict[str, dict], bbox: tuple[float, float, float, float]
+) -> bool:
     return any(
         node_id in node_lookup and node_in_bbox(node_lookup[node_id], bbox)
         for node_id in parse_sequence(road["node_sequence"])
@@ -83,21 +89,25 @@ def detect_junctions(roads: list[dict]) -> dict[str, list[str]]:
     }
 
 
-def build_junction_rows(junctions: dict[str, list[str]], node_lookup: dict[str, dict]) -> list[dict]:
+def build_junction_rows(
+    junctions: dict[str, list[str]], node_lookup: dict[str, dict]
+) -> list[dict]:
     rows = []
     for node_id, road_ids in sorted(junctions.items()):
         node = node_lookup[node_id]
         unique_road_ids = sorted(set(road_ids))
-        rows.append({
-            "junction_id": f"j_{node_id}",
-            "osm_node_id": node_id,
-            "lat": node["lat"],
-            "lon": node["lon"],
-            "x": node["x"],
-            "y": node["y"],
-            "road_ids": ";".join(unique_road_ids),
-            "degree": len(unique_road_ids),
-        })
+        rows.append(
+            {
+                "junction_id": f"j_{node_id}",
+                "osm_node_id": node_id,
+                "lat": node["lat"],
+                "lon": node["lon"],
+                "x": node["x"],
+                "y": node["y"],
+                "road_ids": ";".join(unique_road_ids),
+                "degree": len(unique_road_ids),
+            }
+        )
     return rows
 
 
@@ -107,8 +117,7 @@ def extract_scenario(bbox: tuple[float, float, float, float]):
     node_lookup = {node["osm_node_id"]: node for node in cache_nodes}
 
     selected_roads = [
-        road for road in cache_roads
-        if road_intersects_bbox(road, node_lookup, bbox)
+        road for road in cache_roads if road_intersects_bbox(road, node_lookup, bbox)
     ]
     selected_node_ids = {
         node_id
@@ -116,17 +125,26 @@ def extract_scenario(bbox: tuple[float, float, float, float]):
         for node_id in parse_sequence(road["node_sequence"])
     }
     selected_nodes = [
-        node for node in cache_nodes
-        if node["osm_node_id"] in selected_node_ids
+        node for node in cache_nodes if node["osm_node_id"] in selected_node_ids
     ]
     selected_junctions = build_junction_rows(
         detect_junctions(selected_roads),
         node_lookup,
     )
 
-    write_csv(selected_nodes, ["osm_node_id", "lat", "lon", "x", "y"], DATA_DIR / "nodes.csv")
-    write_csv(selected_roads, ["id", "name", "highway", "lanes", "maxspeed", "width", "node_sequence"], DATA_DIR / "roads.csv")
-    write_csv(selected_junctions, ["junction_id", "osm_node_id", "lat", "lon", "x", "y", "road_ids", "degree"], DATA_DIR / "junctions.csv")
+    write_csv(
+        selected_nodes, ["osm_node_id", "lat", "lon", "x", "y"], DATA_DIR / "nodes.csv"
+    )
+    write_csv(
+        selected_roads,
+        ["id", "name", "highway", "lanes", "maxspeed", "width", "node_sequence"],
+        DATA_DIR / "roads.csv",
+    )
+    write_csv(
+        selected_junctions,
+        ["junction_id", "osm_node_id", "lat", "lon", "x", "y", "road_ids", "degree"],
+        DATA_DIR / "junctions.csv",
+    )
 
     print("\nSummary:")
     print(f"  Scenario roads    : {len(selected_roads)}")

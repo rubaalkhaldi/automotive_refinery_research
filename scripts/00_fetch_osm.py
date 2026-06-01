@@ -17,17 +17,25 @@ import urllib.request
 from pathlib import Path
 from typing import Optional
 
-DATA_DIR = Path(__file__).parent
+from project_paths import RAW_OSM_DIR
+
+DATA_DIR = RAW_OSM_DIR
 OVERPASS_URL = "https://overpass-api.de/api/interpreter"
 
 
-def bbox_from_center(lat: float, lon: float, radius_m: float) -> tuple[float, float, float, float]:
+def bbox_from_center(
+    lat: float,
+    lon: float,
+    radius_m: float,
+) -> tuple[float, float, float, float]:
     delta_lat = radius_m / 111_320.0
     delta_lon = radius_m / (111_320.0 * math.cos(math.radians(lat)))
     return lat - delta_lat, lon - delta_lon, lat + delta_lat, lon + delta_lon
 
 
-def build_query(bbox: tuple[float, float, float, float]) -> str:
+def build_query(
+    bbox: tuple[float, float, float, float],
+) -> str:
     south, west, north, east = bbox
     return f"""
 [out:json][timeout:25];
@@ -39,14 +47,18 @@ out body;
 """
 
 
-def fetch_overpass(query: str) -> dict:
+def fetch_overpass(
+    query: str,
+) -> dict:
     encoded = urllib.parse.urlencode({"data": query}).encode("utf-8")
     request = urllib.request.Request(OVERPASS_URL, data=encoded)
     with urllib.request.urlopen(request, timeout=60) as response:
         return json.loads(response.read().decode("utf-8"))
 
 
-def normalize(overpass_json: dict) -> dict:
+def normalize(
+    overpass_json: dict,
+) -> dict:
     nodes = {}
     ways = []
 
@@ -62,18 +74,24 @@ def normalize(overpass_json: dict) -> dict:
         if element.get("type") != "way":
             continue
         tags = element.get("tags", {})
-        node_ids = [str(node_id) for node_id in element.get("nodes", []) if str(node_id) in nodes]
+        node_ids = [
+            str(node_id)
+            for node_id in element.get("nodes", [])
+            if str(node_id) in nodes
+        ]
         if len(node_ids) < 2:
             continue
-        ways.append({
-            "id": f"w{element['id']}",
-            "name": tags.get("name", "Unnamed"),
-            "highway": tags.get("highway", "unclassified"),
-            "lanes": parse_int(tags.get("lanes"), 1),
-            "maxspeed": parse_maxspeed(tags.get("maxspeed"), 50),
-            "width": parse_float(tags.get("width")),
-            "nodes": node_ids,
-        })
+        ways.append(
+            {
+                "id": f"w{element['id']}",
+                "name": tags.get("name", "Unnamed"),
+                "highway": tags.get("highway", "unclassified"),
+                "lanes": parse_int(tags.get("lanes"), 1),
+                "maxspeed": parse_maxspeed(tags.get("maxspeed"), 50),
+                "width": parse_float(tags.get("width")),
+                "nodes": node_ids,
+            }
+        )
 
     used_node_ids = {node_id for way in ways for node_id in way["nodes"]}
     return {
@@ -82,21 +100,29 @@ def normalize(overpass_json: dict) -> dict:
     }
 
 
-def parse_int(value: object, default: int) -> int:
+def parse_int(
+    value: object,
+    default: int,
+) -> int:
     try:
         return int(str(value).split(";")[0])
     except (TypeError, ValueError):
         return default
 
 
-def parse_maxspeed(value: object, default: int) -> int:
+def parse_maxspeed(
+    value: object,
+    default: int,
+) -> int:
     if value is None:
         return default
     digits = "".join(ch for ch in str(value).split(";")[0] if ch.isdigit())
     return int(digits) if digits else default
 
 
-def parse_float(value: object) -> Optional[float]:
+def parse_float(
+    value: object,
+) -> Optional[float]:
     if value is None:
         return None
     cleaned = str(value).split(";")[0].replace(",", ".")
@@ -134,11 +160,14 @@ def main():
         raise SystemExit("Use either --bbox or --center-lat/--center-lon.")
 
     print("=== Step 0: Fetch OSM ===")
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
     overpass_json = fetch_overpass(build_query(bbox))
     normalized = normalize(overpass_json)
     output = Path(args.output)
     output.write_text(json.dumps(normalized, indent=2))
-    print(f"  Wrote {len(normalized['ways'])} ways and {len(normalized['nodes'])} nodes -> {output}")
+    print(
+        f"  Wrote {len(normalized['ways'])} ways and {len(normalized['nodes'])} nodes -> {output}"
+    )
 
 
 if __name__ == "__main__":

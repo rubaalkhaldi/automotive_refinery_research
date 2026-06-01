@@ -21,7 +21,10 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Optional
 
-DATA_DIR = Path(__file__).parent
+from project_paths import CSV_DIR, RAW_OSM_DIR
+
+DATA_DIR = CSV_DIR
+RAW_OSM_PATH = RAW_OSM_DIR / "raw_osm.json"
 
 
 def load_osm(path: Path) -> dict:
@@ -109,7 +112,15 @@ def parse_float(value: object) -> Optional[float]:
 
 
 def write_roads_csv(roads: list[dict], path: Path):
-    fieldnames = ["id", "name", "highway", "lanes", "maxspeed", "width", "node_sequence"]
+    fieldnames = [
+        "id",
+        "name",
+        "highway",
+        "lanes",
+        "maxspeed",
+        "width",
+        "node_sequence",
+    ]
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
@@ -121,13 +132,15 @@ def write_nodes_csv(node_coords: dict[str, dict], path: Path):
     fieldnames = ["osm_node_id", "lat", "lon", "x", "y"]
     rows = []
     for node_id, coords in sorted(node_coords.items()):
-        rows.append({
-            "osm_node_id": node_id,
-            "lat": f"{coords['lat']:.7f}",
-            "lon": f"{coords['lon']:.7f}",
-            "x": f"{coords['x']:.3f}",
-            "y": f"{coords['y']:.3f}",
-        })
+        rows.append(
+            {
+                "osm_node_id": node_id,
+                "lat": f"{coords['lat']:.7f}",
+                "lon": f"{coords['lon']:.7f}",
+                "x": f"{coords['x']:.3f}",
+                "y": f"{coords['y']:.3f}",
+            }
+        )
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
@@ -145,21 +158,32 @@ def write_junctions_csv(
       junction_id, lat, lon, road_ids (semicolon-separated), degree
     junction_id is constructed as j_<node_id> for clarity.
     """
-    fieldnames = ["junction_id", "osm_node_id", "lat", "lon", "x", "y", "road_ids", "degree"]
+    fieldnames = [
+        "junction_id",
+        "osm_node_id",
+        "lat",
+        "lon",
+        "x",
+        "y",
+        "road_ids",
+        "degree",
+    ]
     rows = []
     for node_id, road_ids in sorted(junctions.items()):
         coords = node_coords.get(node_id, {"lat": None, "lon": None})
         unique_road_ids = sorted(set(road_ids))
-        rows.append({
-            "junction_id": f"j_{node_id}",
-            "osm_node_id": node_id,
-            "lat": f"{coords['lat']:.7f}",
-            "lon": f"{coords['lon']:.7f}",
-            "x": f"{coords['x']:.3f}",
-            "y": f"{coords['y']:.3f}",
-            "road_ids": ";".join(unique_road_ids),
-            "degree": len(unique_road_ids),
-        })
+        rows.append(
+            {
+                "junction_id": f"j_{node_id}",
+                "osm_node_id": node_id,
+                "lat": f"{coords['lat']:.7f}",
+                "lon": f"{coords['lon']:.7f}",
+                "x": f"{coords['x']:.3f}",
+                "y": f"{coords['y']:.3f}",
+                "road_ids": ";".join(unique_road_ids),
+                "degree": len(unique_road_ids),
+            }
+        )
     with open(path, "w", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
@@ -171,6 +195,9 @@ def main():
     args = parse_args()
     print("=== Step 1: Parse & Cache OSM ===")
     osm = load_osm(Path(args.input))
+
+    # Ensure output directory exists
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
 
     # Index nodes by id for coordinate lookup
     node_coords = project_to_local_xy(osm["nodes"])
@@ -199,7 +226,7 @@ def main():
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--input", default=str(DATA_DIR / "raw_osm.json"))
+    parser.add_argument("--input", default=str(RAW_OSM_PATH))
     return parser.parse_args()
 
 
